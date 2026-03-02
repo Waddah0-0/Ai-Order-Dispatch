@@ -147,23 +147,25 @@ class SpatialOptimizer:
             return []
         
         
-        subgraph = self.graph.subgraph(cluster)
+        # Create a complete graph for the cluster with distances as weights
+        tsp_graph = nx.Graph()
+        tsp_graph.add_nodes_from(cluster)
         
-        
-        n = len(cluster)
-        distance_matrix = np.zeros((n, n))
         for i, loc1_id in enumerate(cluster):
             for j, loc2_id in enumerate(cluster):
-                if i != j:
+                if i < j:
                     coords1 = self.locations[loc1_id].coordinates
                     coords2 = self.locations[loc2_id].coordinates
-                    distance_matrix[i, j] = np.linalg.norm(
+                    distance = np.linalg.norm(
                         np.array(coords1) - np.array(coords2)
                     )
+                    tsp_graph.add_edge(loc1_id, loc2_id, distance=distance)
         
-        
+        if len(cluster) < 2:
+            return []
+
         tsp = nx.approximation.traveling_salesman_problem
-        route = tsp(subgraph, weight='distance')
+        route = tsp(tsp_graph, weight='distance')
         
         
         edges = []
